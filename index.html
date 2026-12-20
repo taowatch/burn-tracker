@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e6e6e6,#222);--soft:light-dark(#f1f1f1,#151515);--track:light-dark(#d9d9d9,#3d3d3d);--fire:light-dark(#e23b1f,#ff5b3a);--fire2:light-dark(#f7c2b6,#5a1d12)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e6e6e6,#222);--soft:light-dark(#f1f1f1,#151515);--track:light-dark(#d9d9d9,#3d3d3d);--fire:light-dark(#e23b1f,#ff5b3a);--fire2:light-dark(#f7c2b6,#5a1d12);--ok:light-dark(#16a34a,#22c55e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -33,7 +33,7 @@ header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-blo
 .home:focus-visible{outline:2px solid var(--fire);outline-offset:3px}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:5px 12px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
-.live .dot{background:var(--fire);animation:pulse 1.6s infinite}
+.live .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.live .dot{animation:none}.flash{animation:none!important}}
 .hero{padding-block:clamp(28px,5vw,56px) 8px}
@@ -52,7 +52,7 @@ h1 span{color:var(--mute)}
 .supply b{display:block;font-size:clamp(24px,3vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .supply b i{font-style:normal;color:var(--mute);font-weight:500}
 @media(max-width:700px){.supply{text-align:left}}
-.up{color:#1f9d55}.down{color:var(--fire)}
+.up{color:var(--ok)}.down{color:var(--fire)}
 .flash{animation:fl 1.2s}
 @keyframes fl{0%{opacity:.35}100%{opacity:1}}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:99px;padding:4px;gap:4px}
