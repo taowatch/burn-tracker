@@ -249,7 +249,8 @@ footer p{margin:0 0 6px;max-width:80ch}
 <script>
 {
 const S=JSON.parse(document.getElementById('snap').textContent);
-const RPC='wss://archive.chain.opentensor.ai:443';
+const LIVE_RPCS=['wss://entrypoint-finney.opentensor.ai:443','wss://lite.chain.opentensor.ai:443','wss://archive.chain.opentensor.ai:443','wss://bittensor-finney.api.onfinality.io/public-ws'];
+const ARCHIVE_RPCS=['wss://archive.chain.opentensor.ai:443','wss://bittensor-finney.api.onfinality.io/public-ws'];
 const P='0x658faa385070e074c85bf6b568cf0555';
 const K={burn:P+'4c64018ba8475248d0e12a4c69d89bac',rec:P+'5ebed771c1b5aa7118785d812b018b98',iss:P+'57c875e4cff74148e4628f264b974c80',bps:P+'4df25233a2007b4979f87ea9f5743bd7',mode:P+'c85fdcb5bca625dcbfbc4618b50fd8cd',now:'0xf0c365c3cf59d671eb72da0e7a4113c49f1f0515f462cdcf84e0f1d6045dfcbb'};
 const TAOP=P+'7a57dce016211512d1700561066b85a3',AINP=P+'2ce12f7007574647d692ac7edf8b7a53';
@@ -434,7 +435,7 @@ function render(){
   renderSubs(subs,tax);
   $('stxt').textContent=(st.live?'Live · block ':'Snapshot · block ')+int(st.head)+' · '+utc(st.ts);
   $('status').classList.toggle('live',st.live);
-  $('foot').textContent=st.live?`Live from ${RPC}, updated every block.`:`Offline: snapshot from block ${int(S.head)} (${utc(S.ts)}).`;
+  $('foot').textContent=st.live?`Live from ${host(live.url)}, history from ${host(archive.url)}, updated every block.`:`Offline: snapshot from block ${int(S.head)} (${utc(S.ts)}).`;
   renderPeriods();
 }
 
@@ -500,16 +501,33 @@ render();
 const le=h=>{if(!h||h==='0x')return 0;let v=0n;for(let i=h.length-2;i>=2;i-=2)v=(v<<8n)|BigInt(parseInt(h.slice(i,i+2),16));return Number(v)};
 const u16=k=>parseInt(k.slice(-2)+k.slice(-4,-2),16);
 const nkey=(pfx,n)=>pfx+(n&255).toString(16).padStart(2,'0')+(n>>8).toString(16).padStart(2,'0');
-let ws,rid=0;const pend=new Map();
-const rpc=(method,params)=>new Promise((res,rej)=>{const id=++rid;pend.set(id,{res,rej});ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}))});
-async function keys(pfx,h){let out=[],start=pfx;for(;;){const r=await rpc('state_getKeysPaged',[pfx,1000,start,h]);out=out.concat(r);if(r.length<1000)return out;start=r[r.length-1]}}
-async function query(ks,h){const r=await rpc('state_queryStorageAt',[ks,h]);return Object.fromEntries(r[0].changes)}
-async function plainAt(n){const h=await rpc('chain_getBlockHash',[n]);const d=await query(Object.values(K),h);const v={};for(const k in K)v[k]=le(d[K[k]]);v.hash=h;return v}
+const host=u=>{try{return new URL(u).host}catch(e){return u}};
+function node(urls,onOpen,onMsg){
+  const c={i:0,ws:null,rid:0,pend:new Map(),wait:[],fails:0,url:urls[0]};
+  const drop=err=>{for(const p of c.pend.values()){clearTimeout(p.t);p.rej(err)}c.pend.clear();for(const w of c.wait.splice(0))w.rej(err)};
+  const send=(method,params,res,rej)=>{const id=++c.rid;const t=setTimeout(()=>{if(c.pend.has(id)){c.pend.delete(id);rej(new Error('timeout'));c.ws?.close()}},20000);c.pend.set(id,{res,rej,t});c.ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}))};
+  c.rpc=(method,params)=>new Promise((res,rej)=>{if(c.ws&&c.ws.readyState===1)send(method,params,res,rej);else c.wait.push({go:()=>send(method,params,res,rej),rej})});
+  const next=()=>{c.i++;c.fails++;setTimeout(open,c.fails%urls.length?1000:8000)};
+  function open(){
+    c.url=urls[c.i%urls.length];
+    let ws;try{ws=new WebSocket(c.url)}catch(e){drop(e);next();return}
+    c.ws=ws;
+    ws.onopen=()=>{c.fails=0;for(const w of c.wait.splice(0))w.go();onOpen?.(c)};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.id&&c.pend.has(m.id)){const p=c.pend.get(m.id);c.pend.delete(m.id);clearTimeout(p.t);m.error?p.rej(m.error):p.res(m.result)}else onMsg?.(m)};
+    ws.onclose=()=>{if(c.ws!==ws)return;c.ws=null;drop(new Error('closed'));c.onClose?.();next()};
+  }
+  open();
+  return c;
+}
+async function keys(pfx,h,c=archive){let out=[],start=pfx;for(;;){const r=await c.rpc('state_getKeysPaged',[pfx,1000,start,h]);out=out.concat(r);if(r.length<1000)return out;start=r[r.length-1]}}
+async function query(ks,h,c=archive){const r=await c.rpc('state_queryStorageAt',[ks,h]);return Object.fromEntries(r[0].changes)}
+async function plainAt(n,c=archive){const h=await c.rpc('chain_getBlockHash',[n]);const d=await query(Object.values(K),h,c);const v={};for(const k in K)v[k]=le(d[K[k]]);v.hash=h;return v}
 async function pointAt(n){const v=await plainAt(n);return{block:n,ts:v.now,burned:v.burn,issuance:v.iss}}
-async function readAt(n){
-  const h=await rpc('chain_getBlockHash',[n]);
-  const netuids=(await keys(TAOP,h)).map(u16);
-  const d=await query([...Object.values(K),...netuids.map(u=>nkey(TAOP,u)),...netuids.map(u=>nkey(AINP,u))],h);
+async function readAt(n,c=archive){
+  const h=await c.rpc('chain_getBlockHash',[n]);
+  const netuids=(await keys(TAOP,h,c)).map(u16);
+  const d=await query([...Object.values(K),...netuids.map(u=>nkey(TAOP,u)),...netuids.map(u=>nkey(AINP,u))],h,c);
   const v={};for(const k in K)v[k]=le(d[K[k]]);
   v.pools=new Map(netuids.map(u=>[u,{tao:le(d[nkey(TAOP,u)]),ain:le(d[nkey(AINP,u)])}]));
   v.block=n;v.hash=h;return v;
@@ -541,26 +559,23 @@ async function onHead(n){
     while(want>st.head){
       const target=want;
       if(!prev){
-        try{const v=await plainAt(target);showBurn(v.burn,true);$('supply').innerHTML=`${esc(nf(T(v.iss-v.burn),2))} <i>τ</i>`;$('stxt').textContent=`Catching up · block ${int(target)}`}catch(e){}
+        try{const v=await recent(c=>plainAt(target,c));showBurn(v.burn,true);$('supply').innerHTML=`${esc(nf(T(v.iss-v.burn),2))} <i>τ</i>`;$('stxt').textContent=`Catching up · block ${int(target)}`}catch(e){}
         prev=await readAt(S.head);
         for(let b=S.head;;){const stp=target-b>2*DAY?DAY:600;b+=stp;if(b>=target)break;apply(await readAt(b),true);$('stxt').textContent=`Catching up · block ${int(b)}`}
       }
-      apply(await readAt(target),false);
+      apply(await recent(c=>readAt(target,c)),false);
       await refreshAnchors(target);
       st.live=true;render();
     }
   }catch(e){console.error(e)}
   busy=false;
 }
-function connect(){
-  try{ws=new WebSocket(RPC)}catch(e){if(!liveBurn)$('burned').classList.remove('stale');setTimeout(connect,15000);return}
-  ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.id&&pend.has(m.id)){const p=pend.get(m.id);pend.delete(m.id);m.error?p.rej(m.error):p.res(m.result)}
-    else if(m.method==='chain_finalizedHead'||m.method==='chain_newHead')onHead(parseInt(m.params.result.number,16));};
-  ws.onopen=()=>rpc('chain_subscribeNewHeads',[]).catch(()=>{});
-  ws.onclose=()=>{if(!liveBurn)$('burned').classList.remove('stale');for(const p of pend.values())p.rej(new Error('closed'));pend.clear();if(st.live){st.live=false;render()}setTimeout(connect,8000)};
-}
-connect();
+const recent=f=>f(live).catch(()=>f(archive));
+const unstale=()=>{if(!liveBurn)$('burned').classList.remove('stale')};
+const archive=node(ARCHIVE_RPCS);
+const live=node(LIVE_RPCS,c=>c.rpc('chain_subscribeNewHeads',[]).catch(()=>{}),m=>{if(m.method==='chain_newHead')onHead(parseInt(m.params.result.number,16))});
+live.onClose=()=>{unstale();if(st.live){st.live=false;render()}};
+archive.onClose=unstale;
 let pws,pt=0;
 function priceFeed(){
   try{pws=new WebSocket('wss://data-stream.binance.vision/ws/taousdt@ticker')}catch(e){setTimeout(priceFeed,15000);return}

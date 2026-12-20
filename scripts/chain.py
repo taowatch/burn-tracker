@@ -1,11 +1,15 @@
 import json
 import os
 import pathlib
+import sys
 import time
 
 from substrateinterface import SubstrateInterface
 
-RPC = "wss://archive.chain.opentensor.ai:443"
+ARCHIVE_RPCS = (
+    "wss://archive.chain.opentensor.ai:443",
+    "wss://bittensor-finney.api.onfinality.io/public-ws",
+)
 P = "0x658faa385070e074c85bf6b568cf0555"
 PLAIN = dict(
     burn=P + "4c64018ba8475248d0e12a4c69d89bac",
@@ -57,24 +61,30 @@ def load_data():
 
 
 class Chain:
-    def __init__(self, url=RPC, attempts=6):
-        self.url = url
+    def __init__(self, urls=ARCHIVE_RPCS, attempts=8):
+        self.urls = list(urls)
         self.attempts = attempts
-        self.s = SubstrateInterface(url=url)
+        self.i = 0
+        self.s = None
         self._hash = {}
+
+    @property
+    def url(self):
+        return self.urls[self.i % len(self.urls)]
 
     def retry(self, fn):
         last = None
         for i in range(self.attempts):
             try:
+                if self.s is None:
+                    self.s = SubstrateInterface(url=self.url)
                 return fn()
             except Exception as e:
                 last = e
-                time.sleep(min(30, 2 ** i))
-                try:
-                    self.s = SubstrateInterface(url=self.url)
-                except Exception as e2:
-                    last = e2
+                print(f"rpc error on {self.url}: {e}", file=sys.stderr, flush=True)
+                self.s = None
+                self.i += 1
+                time.sleep(min(30, 2 ** (i // len(self.urls))))
         raise last
 
     def rpc(self, method, params):
