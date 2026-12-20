@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TAO burn tracker</title>
-<meta name="claude:search" content="A TAO supply and burn tracker for the Bittensor network: current supply, how fast supply grows with and without the burn, burn and issuance gauges over a chosen time frame, a chart of TAO issued versus net new supply, burn per day, month and year, and a table per subnet. Minimal black and white look with a red burn accent. Updates block by block when it can reach the Subtensor chain.">
+<meta name="description" content="Live TAO burn tracker for Bittensor: TAO burned every block, supply growth with and without the burn, burn in USD, per-day history and the subnets that burn the most.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TAO burn tracker">
+<meta property="og:description" content="How much TAO Bittensor burns, live from the chain, and how much it slows supply growth.">
+<meta property="og:url" content="https://taowatch.github.io/burn-tracker/">
+<meta property="og:image" content="https://taowatch.github.io/burn-tracker/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e23b1f'/%3E%3Ctext x='16' y='22.5' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff'%3E%CF%84%3C/text%3E%3C/svg%3E">
+<meta name="claude:search" content="A live TAO burn tracker for the Bittensor network. It shows TAO burned since the burn began with a dollar value, burned, issued and net new TAO per day, supply growth with and without the burn, a per day, month and year history, and a sortable, searchable table of subnets. Clean black, white and red dashboard in the style of ultrasound.money.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,11 +38,16 @@ h1 span{color:var(--mute)}
 .lede{color:var(--mute);margin:0 0 26px;max-width:70ch}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
 .supply small,.burnt small{display:block;color:var(--mute);font-size:14px}
-.supply b{display:block;font-size:clamp(40px,7.5vw,84px);font-weight:600;letter-spacing:-.04em;line-height:1}
-.supply b i{font-style:normal;color:var(--mute);font-weight:500}
-.burnt b{display:block;font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:-.02em;line-height:1.1;color:var(--fire);font-variant-numeric:tabular-nums}
-.burnt span{display:block;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.burnt b{display:block;font-size:clamp(40px,7.5vw,84px);font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--fire);font-variant-numeric:tabular-nums;transition:opacity .3s}
+.burnt b i{font-style:normal;font-weight:500;opacity:.6}
+.burnt b.stale{opacity:.35}
+.burnt span{display:inline-block;color:var(--mute);font-size:15px;margin:8px 16px 0 0;font-variant-numeric:tabular-nums}
 .burnt span:empty{display:none}
+.burnt #burnedUsd{color:var(--ink);font-weight:600}
+.supply{text-align:right}
+.supply b{display:block;font-size:clamp(24px,3vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.supply b i{font-style:normal;color:var(--mute);font-weight:500}
+@media(max-width:700px){.supply{text-align:left}}
 .up{color:#1f9d55}.down{color:var(--fire)}
 .flash{animation:fl 1.2s}
 @keyframes fl{0%{opacity:.35}100%{opacity:1}}
@@ -45,16 +58,16 @@ h1 span{color:var(--mute)}
 .seg button:disabled{color:var(--mute);opacity:.45;cursor:not-allowed}
 .tfrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:30px 0 18px}
 .tfrow span{color:var(--mute);font-size:14px}
-.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
-.gauge{background:var(--soft);border-radius:14px;padding:18px 20px 20px;text-align:center}
-.gauge h3{margin:0;font-size:14px;font-weight:500;color:var(--mute)}
-.gauge svg{display:block;width:100%;max-width:240px;margin:8px auto 0}
-.gauge .track{stroke:var(--track);fill:none;stroke-width:12}
-.gauge .fill{fill:none;stroke-width:12}
-.gauge strong{display:block;font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-top:-26px}
-.gauge em{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:4px;line-height:1.35}
-.gauge text{fill:var(--mute);font-size:7px}
-@media(max-width:600px){.gauges{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gauge{padding:12px 6px}.gauge h3{font-size:13px}.gauge svg{margin-top:4px}.gauge strong{font-size:20px;margin-top:-14px}.gauge text{display:none}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.tile{background:var(--soft);border-radius:14px;padding:18px 20px}
+.tile h3{margin:0;font-size:14px;font-weight:500;color:var(--mute)}
+.tile strong{display:block;font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:6px}
+.tile strong i{font-style:normal;color:var(--mute);font-weight:500;font-size:.7em}
+.tile .u{display:block;font-size:17px;font-weight:600;min-height:1.4em}
+.tile em{display:block;font-style:normal;color:var(--mute);font-size:14px;margin-top:8px;line-height:1.4}
+.tile.hot strong{color:var(--fire)}
+.mbar{height:8px;border-radius:4px;background:var(--track);margin-top:12px;overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--fire)}
 .chart{position:relative;margin:14px 0 0;height:clamp(240px,36vh,360px)}
 .chart svg{display:block;width:100%;height:100%;overflow:visible;border-radius:6px}
 .chart svg:focus-visible{outline:2px solid var(--fire);outline-offset:4px}
@@ -81,7 +94,7 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:600;margin:0 0 8px
 .keys i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none;align-self:center}
 .keys b{font-size:22px;font-weight:600}
 #perSeg{margin-bottom:18px}
-.prow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 8.5em 8.5em 6em;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 8.5em 8.5em 7.5em;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .phead{color:var(--mute);font-size:13px;padding-block:6px}
 .phead span{text-align:right}.phead span:first-child{text-align:left}
 .pl small{color:var(--mute);margin-left:6px;font-size:13px}
@@ -104,6 +117,15 @@ td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space
 th:first-child,td:first-child{text-align:left;padding-left:0}
 td:first-child{white-space:normal}
 .sn{color:var(--mute);font-size:13px;margin-right:6px}
+#q{font:inherit;font-size:16px;width:min(100%,340px);min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:12px}
+#q:focus-visible{outline:2px solid var(--fire);outline-offset:1px}
+th button.sort{all:unset;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:4px}
+th button.sort:focus-visible{outline:2px solid var(--fire);outline-offset:2px;border-radius:3px}
+th[aria-sort=descending] button.sort::after{content:"↓"}th[aria-sort=ascending] button.sort::after{content:"↑"}
+th[aria-sort=descending],th[aria-sort=ascending]{color:var(--ink)}
+details.how summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.how summary:focus-visible{outline:2px solid var(--fire);outline-offset:2px;border-radius:4px}
+details.how[open] summary{margin-bottom:18px}
 .barc{display:flex;align-items:center;gap:10px;justify-content:flex-end}
 .bar{height:8px;background:var(--fire);border-radius:2px;flex:none}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;margin-top:18px}
@@ -129,8 +151,8 @@ footer p{margin:0 0 6px;max-width:80ch}
     <h1 id="headline">TAO supply is growing more slowly because of the burn</h1>
     <p class="lede" id="lede">Burned every block, mostly by the subnet pool tax.</p>
     <div class="top">
+      <div class="burnt"><small>TAO burned since the burn began, Dec 16</small><b id="burned" class="stale">—</b><span id="burnedUsd"></span><span id="lastBlk"></span></div>
       <div class="supply"><small>TAO supply now</small><b id="supply">—</b></div>
-      <div class="burnt"><small>Burned since Dec 16</small><b id="burned">—</b><span id="burnedUsd"></span><span id="lastBlk"></span></div>
     </div>
     <div class="tfrow">
       <div class="seg" id="tfSeg" role="group" aria-label="Time frame">
@@ -141,10 +163,10 @@ footer p{margin:0 0 6px;max-width:80ch}
       </div>
       <span id="tfNote"></span>
     </div>
-    <div class="gauges">
-      <div class="gauge" id="g-burn"><h3>Burn</h3><svg viewBox="-6 -12 132 80" role="img"></svg><strong>—</strong><em>τ per day</em></div>
-      <div class="gauge" id="g-iss"><h3>Issuance</h3><svg viewBox="-6 -12 132 80" role="img"></svg><strong>—</strong><em>τ per day</em></div>
-      <div class="gauge" id="g-growth"><h3>Supply growth</h3><svg viewBox="-6 -12 132 80" role="img"></svg><strong>—</strong><em>a year</em></div>
+    <div class="tiles">
+      <div class="tile hot"><h3 id="tBurnL">Burned a day</h3><strong id="tBurn">—</strong><span class="u" id="tBurnU"></span><div class="mbar"><i id="tBurnBar"></i></div><em id="tBurnP"></em></div>
+      <div class="tile"><h3>Issued a day</h3><strong id="tIss">—</strong><span class="u" id="tIssU"></span><em id="tIssP"></em></div>
+      <div class="tile"><h3>Net new supply a day</h3><strong id="tNet">—</strong><span class="u" id="tNetU"></span><em id="tNetP"></em></div>
     </div>
     <h2 class="ctitle" id="ctitle">TAO issued versus net new supply</h2>
     <p class="csub" id="csub">The gap between the lines is TAO burned.</p>
@@ -152,6 +174,7 @@ footer p{margin:0 0 6px;max-width:80ch}
     <div class="figs">
       <div class="fig"><small id="annualL">Yearly burn at this rate</small><strong id="annual">—</strong><em id="annualP">τ</em></div>
       <div class="fig"><small>Pool tax now</small><strong id="taxday">—</strong><em id="bps">a day</em></div>
+      <div class="fig"><small>Next halving, projected</small><strong id="halv">—</strong><em id="halvP">at 15.75M τ issued</em></div>
       <div class="fig" id="modeFig" hidden><small>Removal mode</small><strong>Recycle</strong><em>Pool tax is recycled, not burned</em></div>
       <div class="fig" id="recFig" hidden><small>Recycled</small><strong id="rec">—</strong><em>TotalTaoRecycled</em></div>
     </div>
@@ -166,7 +189,7 @@ footer p{margin:0 0 6px;max-width:80ch}
     <button type="button" id="p-month" data-p="month" aria-pressed="false">Month</button>
     <button type="button" id="p-year" data-p="year" aria-pressed="false">Year</button>
   </div>
-  <div class="prow phead"><span>Period</span><span></span><span>Burned</span><span>Net new supply</span><span>Of issued</span></div>
+  <div class="prow phead"><span>Period</span><span></span><span>Burned</span><span>Net new supply</span><span>Share burned</span></div>
   <div id="periods"></div>
   <div class="keys">
     <div><i style="background:var(--fire)"></i><span>Pool tax</span></div>
@@ -187,20 +210,23 @@ footer p{margin:0 0 6px;max-width:80ch}
 <section><div class="wrap">
   <h2>Which subnets burn the most TAO</h2>
   <p class="sub">Each pool gives up a share of its TAO every block. Bigger pools burn more.</p>
+  <input id="q" type="search" placeholder="Search by name or number" aria-label="Search subnets" autocomplete="off">
   <div class="scroll"><table class="stack" id="tbl">
-    <thead><tr><th>Subnet</th><th>TAO in pool</th><th>TAO tax per day</th><th>TAO burned since Dec 16</th></tr></thead>
+    <thead><tr><th data-s="netuid" aria-sort="none"><button type="button" class="sort">Subnet</button></th><th data-s="tao" aria-sort="none"><button type="button" class="sort">TAO in pool</button></th><th data-s="taxPerDay" aria-sort="none"><button type="button" class="sort">Burned a day</button></th><th data-s="taxSince" aria-sort="descending"><button type="button" class="sort">Burned since Dec 16</button></th><th data-s="share" aria-sort="none"><button type="button" class="sort">Share of pool tax</button></th></tr></thead>
     <tbody></tbody>
   </table></div>
+  <p class="sub" id="noHit" hidden>No subnet matches.</p>
   <button id="more" type="button">Show all</button>
 </div></section>
 
 <section><div class="wrap">
   <h2>How the numbers are worked out</h2>
-  <p class="sub">Every figure is read from Subtensor chain storage.</p>
+  <p class="sub">Every figure is read from Subtensor chain storage. The price comes from Binance.</p>
+  <details class="how"><summary>Show the method</summary>
   <div class="notes">
     <div><h3>Supply</h3><p>SubtensorModule.TotalIssuance less TotalTaoBurned, which equals Balances.TotalIssuance. TotalIssuance counts all TAO issued since genesis, including TAO that was later burned. Less is burned than issued, so supply still grows; issuance halves over time toward a 21M cap.</p></div>
     <div><h3>Supply growth</h3><p>Net new supply over the time frame, scaled to a year of 2,628,000 blocks, over supply now. Without the burn is the same with TAO issued in place of net new supply.</p></div>
-    <div><h3>Time frames</h3><p>Each time frame runs from exactly 7,200, 50,400 or 216,000 blocks before the newest block to the newest block. Time frames longer than the data so far are switched off. The headline uses the longest time frame the data covers.</p></div>
+    <div><h3>Time frames</h3><p>Each time frame runs from exactly 7,200, 50,400 or 216,000 blocks before the newest block to the newest block. Time frames longer than the data so far are switched off. The headline, the daily figures and the chart all use the chosen time frame.</p></div>
     <div><h3>Yearly figures</h3><p>They scale a time frame's rate to a year, so read them as if that rate held. The pool tax takes a share of each pool's TAO, so it shrinks as pools shrink unless they are refilled, and halvings cut issuance.</p></div>
     <div><h3>TAO burned</h3><p>SubtensorModule.TotalTaoBurned, counted from runtime 508's first block, 9,737,441. Burns before that block are not in it, so there is no all-time total.</p></div>
     <div><h3>Burn or recycle</h3><p>RemovalMode decides whether TAO the chain takes out is burned (TotalTaoBurned) or recycled (TotalTaoRecycled). Pool tax is only counted as burned while the mode is burn. The Recycled figure shows only when that counter is above 0.</p></div>
@@ -210,7 +236,9 @@ footer p{margin:0 0 6px;max-width:80ch}
     <div><h3>Not a burn here</h3><p>Registering a neuron or a new subnet: the TAO goes into the subnet's pool. AlphaRecycled, which includes the alpha side of the pool tax, is in neither total, because the chain can issue that alpha again.</p></div>
     <div><h3>Price</h3><p>Binance TAO/USDT ticker, streamed live. Dollar values use the current price, not the price at the time of each burn.</p></div>
     <div><h3>Days, months and years</h3><p>Days are UTC, split at the first block of each day by block timestamp. Months and years add up their days. The newest row runs to the newest block.</p></div>
+    <div><h3>Next halving</h3><p>Issuance halves each time total TAO issued crosses the next step toward 21M: 10.5M, then 15.75M. The date assumes SubtensorModule.TotalIssuance keeps growing at today's issuance, so treat it as a projection.</p></div>
   </div>
+  </details>
 </div></section>
 
 <footer class="wrap">
@@ -270,56 +298,56 @@ function frame(id){
   return{id,pts:[a].concat(pts.filter(p=>p.block>a.block)),a,tip,n,hours:(tip.ts-a.ts)/3600000,burn,iss,supply,growth:(iss-burn)*DPY/supply,gross:iss*DPY/supply};
 }
 
-function arc(f0,f1,color){return `<path class="fill" d="M10,62 A50,50 0 0 1 110,62" pathLength="100" stroke-dasharray="0 ${f0*100} ${Math.max(0,f1-f0)*100} 200" stroke="${color}"/>`}
-function tick(f,text){
-  const a=Math.PI*(1-f),c=Math.cos(a),s=Math.sin(a);
-  return `<line x1="${60+43*c}" y1="${62-43*s}" x2="${60+57*c}" y2="${62-57*s}" stroke="var(--ink)" stroke-width="1.2"/>`+(text?`<text x="${60+60*c}" y="${60-60*s}" text-anchor="middle">${text}</text>`:'');
-}
-function gauge(id,inner,value,caption,aria){
-  const g=$(id),svg=g.querySelector('svg');
-  svg.innerHTML=`<path class="track" d="M10,62 A50,50 0 0 1 110,62"/>`+inner;svg.setAttribute('aria-label',aria);
-  g.querySelector('strong').textContent=value;g.querySelector('em').textContent=caption;
-}
 
-let price=null,chg=null,annualTao=0,annualPct=0,shown=null,anim=0,lastBurnDelta=null;
+let price=null,chg=null,annualTao=0,annualPct=0,shown=null,anim=0,lastBurnDelta=null,liveBurn=false,lastF=null;
+const HALVING=15.75e15;
 const usd=x=>'$'+(x>=1e6?nf(x/1e6,2)+'M':x>=1e4?nf(x/1e3,1)+'k':nf(x,0));
 const still=matchMedia('(prefers-reduced-motion: reduce)');
-function burnText(r){$('burned').textContent=nf(T(r),st.live?4:2)+' τ';$('burnedUsd').textContent=price?'≈ '+usd(T(r)*price):''}
-function showBurn(target){
+function burnText(r){$('burned').innerHTML=`${esc(nf(T(r),liveBurn?4:2))} <i>τ</i>`;$('burnedUsd').textContent=price?'≈ '+usd(T(r)*price):''}
+function showBurn(target,live){
   cancelAnimationFrame(anim);
+  if(live&&!liveBurn){liveBurn=true;$('burned').classList.remove('stale');shown=target;burnText(target);return}
+  if(liveBurn&&!live){burnText(shown);return}
   const from=shown;
-  if(from===null||!st.live||still.matches||target<=from||target-from>10e9){shown=target;burnText(target);return}
+  if(from===null||!liveBurn||still.matches||target<=from||target-from>10e9){if(from===null||target>=from||!liveBurn)shown=target;burnText(shown);return}
   const t0=performance.now(),d=12000;
   const step=t=>{const k=Math.min(1,(t-t0)/d);shown=from+(target-from)*k;burnText(shown);if(k<1)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step);
 }
 function renderUsd(){
+  const f=lastF,u=x=>price?'≈ '+usd(T(x)*price):'';
   $('annual').textContent=nf(annualTao/1000,1)+'k τ';
   $('annualP').textContent=`${nf(annualPct,2)}% of supply now`+(price?` · ≈ ${usd(annualTao*price)}`:'');
   burnText(shown??st.burned);
   $('lastBlk').textContent=st.live&&lastBurnDelta!==null?`+${nf(T(lastBurnDelta),4)} τ in block ${int(st.head)}`:'';
+  if(f){$('tBurnU').textContent=u(f.burn);$('tIssU').textContent=u(f.iss);$('tNetU').textContent=u(f.iss-f.burn)}
   $('price').hidden=!price;
   if(price){$('ptxt').textContent='$'+nf(price,2);const c=$('pchg');c.textContent=chg===null?'':sg(chg,2)+'%';c.className=chg>0?'up':chg<0?'down':''}
 }
 function renderHero(){
   const eff=usable(tf)?tf:'all';
-  const f=frame(eff),hd=availDays(),hid=hd>=30?'30d':hd>=7?'7d':'all',h=frame(hid);
+  const f=frame(eff);lastF=f;
   const el=$('supply');el.innerHTML=`${esc(nf(T(f.supply),2))} <i>τ</i>`;
   if(lastSupply!==null&&lastSupply!==f.supply){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
   lastSupply=f.supply;
-  showBurn(st.burned);
-  $('headline').innerHTML=`Supply grows ${esc(nf(h.growth*100,1))}% a year. <span>Without the burn: ${esc(nf(h.gross*100,1))}%.</span>`;
-  $('lede').textContent=hid==='all'?`Since the burn began ${dur(h.hours)} ago. Burned every block, mostly by the subnet pool tax.`:`Over the last ${TF[hid]} days. Burned every block, mostly by the subnet pool tax.`;
-  const word=hid==='all'?'since-burn':`${TF[hid]}-day`;
-  $('annualL').textContent=`Yearly burn at the ${word} rate`;
-  annualTao=T(h.burn)*DPY;annualPct=h.burn*DPY/h.supply*100;renderUsd();
+  showBurn(st.burned,st.live);
+  const span=eff==='all'?`Since the burn began ${dur(f.hours)} ago`:`Over the last ${dur(f.hours)}`;
+  $('headline').innerHTML=`Supply grows ${esc(nf(f.growth*100,1))}% a year. <span>Without the burn: ${esc(nf(f.gross*100,1))}%.</span>`;
+  $('lede').textContent=`${span}. Burned every block, mostly by the subnet pool tax.`;
+  $('annualL').textContent=eff==='all'?'Yearly burn at the since-burn rate':`Yearly burn at the ${TF[eff]}-day rate`;
+  annualTao=T(f.burn)*DPY;annualPct=f.burn*DPY/f.supply*100;
+  const offs=f.iss?f.burn/f.iss*100:0;
+  $('tBurn').innerHTML=`${esc(nf(T(f.burn),0))} <i>τ</i>`;$('tBurnBar').style.width=Math.min(100,offs)+'%';
+  $('tBurnP').textContent=`${nf(offs,1)}% of the TAO issued`;
+  $('tIss').innerHTML=`${esc(nf(T(f.iss),0))} <i>τ</i>`;$('tIssP').textContent=`${nf(T(f.iss)/DAY,2)} τ a block`;
+  $('tNet').innerHTML=`${esc(sg(T(f.iss-f.burn),0))} <i>τ</i>`;$('tNetP').textContent=`${sg(f.growth*100,1)}% a year, ${nf(f.gross*100,1)}% without the burn`;
+  const left=HALVING-st.issuance,perDay=f.iss||FULL_ISSUANCE/2;
+  if(left>0){const ms=st.ts+left/perDay*MS_DAY,d=new Date(ms);$('halv').textContent=`${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;$('halvP').textContent=`${nf(T(left)/1e6,2)}M τ to go at 15.75M issued`}
+  renderUsd();
+  const off=[...$('tfSeg').querySelectorAll('button')].filter(b=>!usable(b.dataset.tf));
   for(const b of $('tfSeg').querySelectorAll('button')){const ok=usable(b.dataset.tf);b.disabled=!ok;b.title=ok?'':'Not enough data yet';b.setAttribute('aria-pressed',String(b.dataset.tf===eff))}
-  $('tfNote').textContent=eff!==tf?`Not enough data for ${TF[tf]} days yet, so this shows the time since the burn began.`:'';
-  const top=nice(Math.max(f.iss,f.burn)*1.15||1),offs=f.burn/f.iss*100;
-  gauge('g-burn',arc(0,f.burn/top,'var(--fire)')+tick(f.iss/top,'issuance'),nf(T(f.burn),0),`τ a day · ${nf(offs,1)}% of issuance`,`Burn ${nf(T(f.burn),0)} τ a day, ${nf(offs,1)}% of issuance`);
-  gauge('g-iss',arc(0,Math.min(1,f.iss/FULL_ISSUANCE),'var(--ink)'),nf(T(f.iss),0),`τ a day · ${nf(T(f.iss)/DAY,2)} of 1 τ per block`,`Issuance ${nf(T(f.iss),0)} τ a day, out of a scale of 1 τ per block`);
-  const G=nice(Math.max(Math.abs(f.gross),Math.abs(f.growth))*100*1.25||1)/100,pos=v=>Math.max(0,Math.min(1,0.5+v/G/2));
-  gauge('g-growth',arc(Math.min(pos(0),pos(f.growth)),Math.max(pos(0),pos(f.growth)),f.growth<0?'var(--fire)':'var(--ink)')+tick(0.5,'0%')+tick(pos(f.gross),'no burn'),sg(f.growth*100,1)+'%',`a year · ${sg(T(f.iss-f.burn),0)} τ a day net`,`Supply growth ${sg(f.growth*100,1)}% a year; ${nf(f.gross*100,1)}% without the burn`);
+  const p0=points()[0];
+  $('tfNote').textContent=off.length?off.map(b=>{const d=new Date(p0.ts+TF[b.dataset.tf]*MS_DAY);return `${TF[b.dataset.tf]} days from ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`}).join(', ')+'.':'';
   drawChart(f);
 }
 
@@ -378,6 +406,19 @@ function renderPeriods(){
 }
 $('periods').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;openKeys.has(k)?openKeys.delete(k):openKeys.add(k);renderPeriods()});
 
+let sortKey='taxSince',sortDir=-1,q='';
+function renderSubs(subs,tax){
+  const val=s=>sortKey==='share'?s.taxSince:s[sortKey];
+  const all=subs.slice().sort((a,b)=>(val(a)-val(b))*sortDir||a.netuid-b.netuid);
+  const max=Math.max(1,...subs.map(s=>s.taxSince)),qq=q.trim().toLowerCase().replace(/^sn/,'');
+  const hit=qq?all.filter(s=>String(s.netuid)===qq||(s.name||'').toLowerCase().includes(qq)||(s.symbol||'')===qq):all;
+  const list=qq||showAll?hit:hit.slice(0,15);
+  $('tbl').tBodies[0].innerHTML=list.map(s=>`<tr><td><span class="sn">SN${s.netuid}</span>${esc(s.name||'Unnamed')} ${esc(s.symbol||'')}</td><td>${nf(T(s.tao),0)} τ</td><td>${nf(T(s.taxPerDay),2)} τ</td><td><div class="barc"><div class="bar" style="width:${Math.max(2,s.taxSince/max*90)}px"></div>${nf(T(s.taxSince),2)} τ</div></td><td>${tax?nf(s.taxSince/tax*100,2):'0.00'}%</td></tr>`).join('');
+  $('noHit').hidden=!(qq&&!hit.length);
+  $('more').hidden=!!qq;
+  $('more').textContent=showAll?'Show fewer':`Show all ${all.length} subnets`;
+  for(const th of $('tbl').tHead.rows[0].cells)th.setAttribute('aria-sort',th.dataset.s===sortKey?(sortDir<0?'descending':'ascending'):'none');
+}
 function render(){
   renderHero();
   const subs=[...st.subs.values()];
@@ -390,9 +431,7 @@ function render(){
   $('kTax').textContent=nf(T(Math.min(tax,st.burned)))+' τ';$('kTaxP').textContent=nf(tp*100,1)+'%';
   $('kOther').textContent=nf(T(Math.max(0,st.burned-tax)))+' τ';$('kOtherP').textContent=nf((1-tp)*100,1)+'%';
   $('splitTitle').textContent=`Pool tax makes up ${nf(tp*100,0)}% of the TAO burned`;
-  const rows=subs.sort((a,b)=>b.taxSince-a.taxSince),max=rows[0]?.taxSince||1,shown=showAll?rows:rows.slice(0,15);
-  $('tbl').tBodies[0].innerHTML=shown.map(s=>`<tr><td><span class="sn">SN${s.netuid}</span>${esc(s.name||'Unnamed')} ${esc(s.symbol||'')}</td><td>${nf(T(s.tao),0)} τ</td><td>${nf(T(s.taxPerDay),2)} τ</td><td><div class="barc"><div class="bar" style="width:${Math.max(2,s.taxSince/max*90)}px"></div>${nf(T(s.taxSince),2)} τ</div></td></tr>`).join('');
-  $('more').textContent=showAll?'Show fewer':`Show all ${rows.length} subnets`;
+  renderSubs(subs,tax);
   $('stxt').textContent=(st.live?'Live · block ':'Snapshot · block ')+int(st.head)+' · '+utc(st.ts);
   $('status').classList.toggle('live',st.live);
   $('foot').textContent=st.live?`Live from ${RPC}, updated every block.`:`Offline: snapshot from block ${int(S.head)} (${utc(S.ts)}).`;
@@ -452,6 +491,8 @@ function drawChart(f){
 }
 const ro=new ResizeObserver(()=>drawChart());ro.observe(chartEl);
 $('more').addEventListener('click',()=>{showAll=!showAll;render()});
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+for(const th of $('tbl').tHead.rows[0].cells)th.querySelector('button').addEventListener('click',()=>{const k=th.dataset.s;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=k==='netuid'?1:-1}render()});
 for(const b of $('perSeg').querySelectorAll('button'))b.addEventListener('click',()=>{period=b.dataset.p;try{localStorage.setItem('burn.period',period)}catch(e){}renderPeriods()});
 for(const b of $('tfSeg').querySelectorAll('button'))b.addEventListener('click',()=>{tf=b.dataset.tf;hover=-1;try{localStorage.setItem('burn.tf',tf)}catch(e){}renderHero()});
 render();
@@ -500,6 +541,7 @@ async function onHead(n){
     while(want>st.head){
       const target=want;
       if(!prev){
+        try{const v=await plainAt(target);showBurn(v.burn,true);$('supply').innerHTML=`${esc(nf(T(v.iss-v.burn),2))} <i>τ</i>`;$('stxt').textContent=`Catching up · block ${int(target)}`}catch(e){}
         prev=await readAt(S.head);
         for(let b=S.head;;){const stp=target-b>2*DAY?DAY:600;b+=stp;if(b>=target)break;apply(await readAt(b),true);$('stxt').textContent=`Catching up · block ${int(b)}`}
       }
@@ -511,12 +553,12 @@ async function onHead(n){
   busy=false;
 }
 function connect(){
-  try{ws=new WebSocket(RPC)}catch(e){setTimeout(connect,15000);return}
+  try{ws=new WebSocket(RPC)}catch(e){if(!liveBurn)$('burned').classList.remove('stale');setTimeout(connect,15000);return}
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.id&&pend.has(m.id)){const p=pend.get(m.id);pend.delete(m.id);m.error?p.rej(m.error):p.res(m.result)}
     else if(m.method==='chain_finalizedHead'||m.method==='chain_newHead')onHead(parseInt(m.params.result.number,16));};
   ws.onopen=()=>rpc('chain_subscribeNewHeads',[]).catch(()=>{});
-  ws.onclose=()=>{for(const p of pend.values())p.rej(new Error('closed'));pend.clear();if(st.live){st.live=false;render()}setTimeout(connect,8000)};
+  ws.onclose=()=>{if(!liveBurn)$('burned').classList.remove('stale');for(const p of pend.values())p.rej(new Error('closed'));pend.clear();if(st.live){st.live=false;render()}setTimeout(connect,8000)};
 }
 connect();
 let pws,pt=0;
