@@ -20,13 +20,17 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e6e6e6,#222);--soft:light-dark(#f1f1f1,#151515);--track:light-dark(#d9d9d9,#3d3d3d);--fire:light-dark(#e23b1f,#ff5b3a);--fire2:light-dark(#f7c2b6,#5a1d12)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;font-feature-settings:"tnum"}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 header{border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px}
 .mark{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:19px;line-height:1;flex:none}
-.brand{font-weight:600;font-size:17px;margin-right:auto}
+.brand{font-weight:600;font-size:17px}
+.home{display:flex;align-items:center;gap:12px;margin-right:auto;color:inherit;text-decoration:none;min-height:44px;border-radius:6px}
+.home:hover .brand{text-decoration:underline;text-underline-offset:3px}
+.home:focus-visible{outline:2px solid var(--fire);outline-offset:3px}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:5px 12px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
 .live .dot{background:var(--fire);animation:pulse 1.6s infinite}
@@ -140,8 +144,7 @@ footer p{margin:0 0 6px;max-width:80ch}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="mark">τ</div>
-  <div class="brand">TAO burn tracker</div>
+  <a class="home" href="./" aria-label="TAO burn tracker, home"><span class="mark" aria-hidden="true">τ</span><span class="brand">TAO burn tracker</span></a>
   <div class="pill" id="price" hidden><b>TAO</b><span id="ptxt"></span><span id="pchg"></span></div>
   <div class="pill" id="status"><span class="dot"></span><span id="stxt">Loading…</span></div>
 </div></header>
